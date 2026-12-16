@@ -3,3 +3,6 @@
 *-report.txt
 *-bank/
 __pycache__/
+*-misses.txt
+*-lessons.txt
+*-test-*.json
