@@ -1,0 +1,5 @@
+# Saved brains, reports and the card bank stay on the phone
+*-brain-*.npz
+*-report.txt
+*-bank/
+__pycache__/
