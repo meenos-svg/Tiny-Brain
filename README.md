@@ -1,8 +1,10 @@
-# Tiny brain
+# Verax
 
 A living bank of knowledge.
 
 Don't outsmart it, outfact it.
+
+Verax is Latin for "truthful". It grew out of the tiny-brain experiment.
 
 A from-scratch tiny AI in NumPy, trained on the phone in Termux. It is separate from the Field Brain app (which stays private).
 
