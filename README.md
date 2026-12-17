@@ -1,5 +1,7 @@
 # Tiny brain
 
+A living bank of knowledge.
+
 A from-scratch tiny AI in NumPy, trained on the phone in Termux. It is separate from the Field Brain app (which stays private).
 
 - `tiny-mark.py`: the current prototype. Three cells (Adam, Eve, Keeper) and a pointing eye. The runner knows no thing-words. The hands look the word up in a bank of shelves on storage and lay the card down. New in tiny-mark: before the runner reads a question, the hands mark every word that has a shelf as `#`.
