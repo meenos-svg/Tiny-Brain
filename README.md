@@ -10,8 +10,8 @@ A from-scratch tiny AI in NumPy, trained on the phone in Termux. It is separate 
 
 ```
 pkg install python python-numpy git
-git clone https://github.com/meenos-svg/tiny-brain
-cd tiny-brain
+git clone https://github.com/meenos-svg/Verax
+cd Verax
 python tiny-mark.py 12 1     # start 1, about 12 minutes, then a report
 ```
 
@@ -28,7 +28,7 @@ python tiny-grow-runner.py 12 1        # a 12-minute dose: grows, then trains, t
 
 Your tiny-mark brain is copied, never changed. The grown one is `tiny-grow-runner-brain-N.npz`.
 
-To get a newer version later: `git pull` inside `tiny-brain`.
+To get a newer version later: `git pull` inside `Verax`.
 
 It saves `tiny-mark-brain-N.npz`, `tiny-mark-report.txt` and the `tiny-mark-bank/` folder next to the script. Git ignores them, so they stay on the phone.
 
