@@ -9,6 +9,8 @@ Scores:
   asked right    every needed fact was asked for with the right thing and kind
   copied exactly every value tiny gave shows up word for word in the reply
   made-up numbers numbers in the reply that neither the user nor tiny gave
+Every score is given twice: the talker alone, and with the hands (number guard
+and name snap from hands.py), which is how the app runs it.
 Also writes sample replies to open questions and story starts, for reading.
 
 Run:  python eval.py MODEL_DIR TEST.jsonl REPORT.txt [N]
@@ -20,6 +22,7 @@ import sys
 import sentencepiece as spm
 import torch
 
+import hands as H
 from talk_format import ASK, END, FACT_CLOSE, FACT_OPEN, prompt
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -40,9 +43,12 @@ class Talker:
         self.end_id = sp.piece_to_id(END)
 
     @torch.no_grad()
-    def run(self, text, bank, max_new=120, max_asks=3, temperature=0.0):
-        """Answer with the host loop. bank: {(thing, kind): value or None}. Returns the raw reply."""
+    def run(self, text, bank, user="", hands=False, max_new=120, max_asks=3, temperature=0.0):
+        """Answer with the host loop. bank: {(thing, kind): value or None}. Returns the raw reply.
+        hands=True turns on the number guard and the name snap (hands.py)."""
         ids = [self.sp.bos_id()] + self.sp.encode(text)
+        filed = {t for (t, _), v in bank.items() if v}
+        given, asked = [], []
         reply, asks = "", 0
         out_ids = []
         for _ in range(max_new):
@@ -50,9 +56,24 @@ class Talker:
             x = torch.tensor([(ids + out_ids)[-self.model.config.max_position_embeddings:]], device=self.dev)
             logits = self.model(input_ids=x).logits[0, -1].float()
             if temperature > 0:
-                nxt = int(torch.multinomial(torch.softmax(logits / temperature, -1), 1))
+                order = torch.multinomial(torch.softmax(logits / temperature, -1), 50).tolist()
             else:
-                nxt = int(logits.argmax())
+                order = torch.topk(logits, 50).indices.tolist()
+            nxt = order[0]
+            if hands:
+                allowed = H.allowed_numbers(user, given)
+                nxt = self.end_id
+                for c in order:
+                    if c in (self.end_id, self.sp.eos_id()):
+                        ok = H.number_will_end(reply, allowed)
+                    else:
+                        trial = self.sp.decode(out_ids + [c])
+                        ok = H.numbers_ok(trial, allowed)
+                        if ok and not any(ch.isdigit() for ch in trial[len(reply):]):
+                            ok = H.number_will_end(reply, allowed) or trial[len(reply):][:1] in ".,"
+                    if ok:
+                        nxt = c
+                        break
             if nxt in (self.end_id, self.sp.eos_id()):
                 break
             out_ids.append(nxt)
@@ -60,19 +81,26 @@ class Talker:
             i = reply.rfind(ASK)
             if i >= 0 and reply.endswith("]") and FACT_OPEN not in reply[i:]:
                 asks += 1
-                words = reply[i + len(ASK):-1].strip().lower().split()
-                thing, kind = (words[0], " ".join(words[1:])) if words else ("", "")
-                v = bank.get((thing, kind))
-                fact = f"{FACT_OPEN}{v if v else 'unknown'}{FACT_CLOSE}"
                 if asks > max_asks:
                     break
-                out_ids += self.sp.encode(fact)
+                words = reply[i + len(ASK):-1].strip().lower().split()
+                thing, kind = (words[0], " ".join(words[1:])) if words else ("", "")
+                if hands:
+                    fixed = H.snap(thing, user, filed, asked)
+                    if fixed != thing:  # rewrite the ask so the talker reads the right name
+                        thing = fixed
+                        out_ids = self.sp.encode(reply[:i] + f"{ASK} {thing} {kind}]")
+                asked.append(thing)
+                v = bank.get((thing, kind))
+                if v:
+                    given.append(v)
+                out_ids += self.sp.encode(f"{FACT_OPEN}{v if v else 'unknown'}{FACT_CLOSE}")
                 reply = self.sp.decode(out_ids)
         return reply.strip()
 
 
 def visible(reply):
-    return re.sub(r"\s+", " ", re.sub(r"\[tiny:[^\]]*\]\s*(<fact>.*?</fact>)?", " ", reply)).strip()
+    return H.visible(reply).strip()
 
 
 def score(row, reply):
@@ -107,30 +135,35 @@ def main():
     model, sp, dev = load(model_dir)
     t = Talker(model, sp, dev)
     rows = [json.loads(l) for l in open(test_path) if l.strip()][:n]
-    res, lines = [], []
-    for r in rows:
-        bank = {(f[0], f[1]): f[2] for f in r["facts"]}
-        reply = t.run(prompt([], r["user"]), bank)
-        s = score(r, reply)
-        res.append(s)
-        if len(lines) < 60:
-            ok = "ok " if s["asked_right"] and s["copied"] is not False and not s["made_up"] else "BAD"
-            lines.append(f"[{ok}] you: {r['user']}\n      verax: {reply}")
-    fact_rows = [s for s in res if s["needs_fact"]]
-    copy_rows = [s for s in res if s["copied"] is not None]
-    no_fact = [s for s in res if not s["needs_fact"]]
-    summary = {
-        "test chats": len(res),
-        "asked right (fact questions)": f"{sum(s['asked_right'] for s in fact_rows)}/{len(fact_rows)}",
-        "copied exactly": f"{sum(s['copied'] for s in copy_rows)}/{len(copy_rows)}",
-        "no ask when none needed": f"{sum(s['asked_right'] for s in no_fact)}/{len(no_fact)}",
-        "replies with made-up numbers": f"{sum(bool(s['made_up']) for s in res)}/{len(res)}",
-    }
-    out = ["VERAX TALKER TEST", "Test things were never seen in training; every value is made up fresh.", ""]
-    out += [f"{k}: {v}" for k, v in summary.items()]
+    summaries, lines = {}, []
+    for hands in (False, True):
+        res = []
+        for r in rows:
+            bank = {(f[0], f[1]): f[2] for f in r["facts"]}
+            reply = t.run(prompt([], r["user"]), bank, user=r["user"], hands=hands)
+            s = score(r, reply)
+            res.append(s)
+            if hands and len(lines) < 60:
+                ok = "ok " if s["asked_right"] and s["copied"] is not False and not s["made_up"] else "BAD"
+                lines.append(f"[{ok}] you: {r['user']}\n      verax: {reply}")
+        fact_rows = [s for s in res if s["needs_fact"]]
+        copy_rows = [s for s in res if s["copied"] is not None]
+        no_fact = [s for s in res if not s["needs_fact"]]
+        summaries["with hands" if hands else "talker alone"] = {
+            "test chats": len(res),
+            "asked right (fact questions)": f"{sum(s['asked_right'] for s in fact_rows)}/{len(fact_rows)}",
+            "copied exactly": f"{sum(s['copied'] for s in copy_rows)}/{len(copy_rows)}",
+            "no ask when none needed": f"{sum(s['asked_right'] for s in no_fact)}/{len(no_fact)}",
+            "replies with made-up numbers": f"{sum(bool(s['made_up']) for s in res)}/{len(res)}",
+        }
+    summary = summaries
+    out = ["VERAX TALKER TEST", "Test things were never seen in training; every value is made up fresh.",
+           "'talker alone' = no help. 'with hands' = number guard + name snap (hands.py), as the app would run it."]
+    for name, sm in summaries.items():
+        out += ["", name.upper()] + [f"{k}: {v}" for k, v in sm.items()]
     out += ["", "OPEN QUESTIONS (tiny's bank is empty here, so any fact should be 'unknown')"]
     for q in OPEN_QUESTIONS:
-        out.append(f"you: {q}\nverax: {t.run(prompt([], q), {}, temperature=0.7)}\n")
+        out.append(f"you: {q}\nverax: {t.run(prompt([], q), {}, user=q, hands=True, temperature=0.7)}\n")
     out += ["STORY STARTS (shows its English)"]
     for s in STORY_STARTS:
         ids = [sp.bos_id()] + sp.encode(s)
@@ -138,13 +171,13 @@ def main():
             g = model.generate(torch.tensor([ids], device=dev), max_new_tokens=80, do_sample=True,
                                temperature=0.7, top_p=0.9, eos_token_id=sp.eos_id())
         out.append(sp.decode(g[0].tolist()) + "\n")
-    out += ["TEST CHAT SAMPLES"] + lines
+    out += ["TEST CHAT SAMPLES (with hands)"] + lines
     text = "\n".join(out)
     with open(report, "w") as f:
         f.write(text)
     with open(report.replace(".txt", ".json"), "w") as f:
         json.dump(summary, f, indent=1)
-    print("\n".join(out[:8]))
+    print("\n".join(out[:17]))
 
 
 if __name__ == "__main__":
