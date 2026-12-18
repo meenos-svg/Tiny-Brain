@@ -16,7 +16,37 @@ The talker is never trained to write what goes inside `<fact>`. Those tokens are
 - `train.py`: trains the SentencePiece word list (8k pieces, digits split, byte fallback, chat marks as single pieces), then a small Llama-shaped model. Part 1 is stories only. Part 2 mixes stories, teacher chats and team chats. It stops by time and saves checkpoints.
 - `grow.py`: grows a trained talker to the next size without starting over (see below).
 - `eval.py`: tests the talker the way the app would, with a pretend tiny. It reports the share of asks that are right, the share of values copied exactly, and how many replies contain made-up numbers, followed by sample replies and story starts.
+- `judge_data.py`, `judge.py`: Verax's judge (see below).
 - `verax_talker.ipynb`: the Kaggle notebook (GPU). It downloads TinyStories, makes the chats, trains, tests, and writes `verax-talker.gguf` (for llama.cpp on the phone) and `verax-talker.zip` (to grow from later).
+
+## The judge
+
+A second small model, also from scratch, that checks a talker reply against what tiny gave before you see it. It shares only the talker's word list; its weights start random and are its own, so it doesn't share the talker's blind spots. It reads one finished turn and writes a verdict after ` check:`:
+
+```
+<|user|> how heavy is oak? <|verax|> [tiny: oak weight]<fact>23 pounds</fact> Oak is 32 pounds.<|end|> check: changed 32 pounds
+```
+
+The verdict is `ok`, or up to two problems, each a kind plus the words that are wrong:
+
+| kind | meaning |
+|---|---|
+| changed | a value tiny gave, written differently (a digit, the unit, another word) |
+| made-up | a value nobody gave, not you and not tiny |
+| unknown-ignored | tiny said "unknown", but the reply gives a value anyway |
+| wrong-thing | a real value from tiny, pinned on the wrong thing |
+| left-out | tiny gave a value and the reply doesn't say it |
+| no-ask | the reply states a fact without asking tiny |
+| wrong-ask | asked tiny for the wrong thing or kind (or a garbled name), or didn't ask |
+
+**Training, in the same Kaggle run as the talker.** The talker's training is unchanged.
+- Part A, on the second GPU while the talker trains: scripted good chats, plus copies broken on purpose in each of those ways, so the right verdict is known exactly (`judge_data.py`). It waits for the talker's word list, then starts. With one GPU it runs after the talker.
+- Part B, after the talker is done (about 20 minutes): the finished talker answers 6,000 practice chats (half with some randomness, so it slips more). Each reply is labelled with the answer key (`oracle()`, which knows which facts were really needed; the judge never sees that key), and its good replies are also broken on purpose. Scripted examples stay in the mix.
+- Things swapped in when breaking a training reply never come from the test things. An early version did that and learned that any new name meant trouble (55% false alarms).
+
+**The honest comparison.** `rule_check()` is what plain code can do without a model: every number must come from you or tiny, every value tiny gave must be copied exactly, and each ask must name a thing and a kind you said. The test (`judge.py test`, `judge-report.txt`) scores rules alone, the judge alone, and both together (flagged by either), on chats about never-seen things, and counts false alarms on good replies. The rules are strong on numbers. Their blind spots are word values (a made-up color or capital), values swapped between two things, and some "tiny said unknown" replies. The judge is for those cases, and for the talker's own odd slips. On the phone the plan is to run both, with ⚠ when either one flags.
+
+Local check (CPU, both models at 1.1M, judge 10 + 6 minutes, talker trained 14 minutes on team chats only), on never-seen things: rules caught 70% of the scripted broken replies, the judge 73%, both together 94%, with 14% false alarms from the judge (rules 0%). On the test talker's own replies: rules 90%, judge 35%, both 95%, judge false alarms 2%. The judge added the word-value and "unknown" cases the rules miss; it was weak on changed digits and swapped values, which need more training than 10 CPU minutes. Kaggle numbers will differ.
 
 ## Sizes and growing
 
@@ -38,4 +68,13 @@ python team_data.py data 200000 500
 python train.py config.json        # keys: see DEFAULTS in train.py
 python eval.py verax-talker data/team-test.jsonl report.txt
 python llama.cpp/convert_hf_to_gguf.py verax-talker --outfile verax-talker.gguf --outtype f16
+
+# judge (keys: see DEFAULTS in judge.py)
+python judge_data.py script data/judge-script.jsonl 300000 11
+python judge_data.py script data/judge-script-test.jsonl 3000 12 test
+python judge.py train judge-a.json               # {"talker": "verax-talker", "data": {"data/judge-script.jsonl": 1}}
+python judge.py replies verax-talker data/team-train.jsonl data/talker-replies.jsonl 6000 0.5
+python judge.py label data/talker-replies.jsonl data/judge-talker.jsonl 5
+python judge.py train judge-b.json               # "resume": "verax-judge", talker + scripted data
+python judge.py test verax-judge judge-report.txt "scripted=data/judge-script-test.jsonl"
 ```
