@@ -1,7 +1,8 @@
 Verax
 Copyright 2026 meenos-svg (https://github.com/meenos-svg)
 
-Verax, its design and the code in this repository were made by meenos-svg.
+Verax and its design were made by meenos-svg. The code was written with
+Claude (Anthropic) as an AI coding assistant, from the author's design.
 Design names used here (runner, cells, Adam, Eve, Keeper, drawer, pointing eye,
 hands, bank, zones, shelves, cards, doses, growing, the heart, the OK pile) are
 the author's own. See docs/verax-design.md for the dated write-up.

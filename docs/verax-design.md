@@ -11,7 +11,7 @@
 
 I have no machine-learning background. I built Verax from my own intuition, thinking in pictures (cells, eyes, hands, shelves) and testing each idea at tiny size before the next one. Everything was trained on my phone (a OnePlus 15, 16 GB, NumPy in Termux, and later inside my own Android app) in short runs of about 12 minutes, with rests so the phone doesn't overheat. No GPU and no ML libraries. The model, its backprop and its optimizer are written by hand in NumPy.
 
-I used AI assistants (Claude, and Gemma on the phone) to help write code and run tests. The design choices, the names and the direction are mine.
+The code was written with Claude (Anthropic) as an AI coding assistant, and Gemma on the phone helps as a teacher. I came up with the ideas, the design, the names and the direction, and I decided what to test and what to keep. Claude turned those into code and ran the tests I asked for.
 
 I'm not claiming any single part is new. Retrieval, tool use, pointer heads, growing a network and replay all exist in research. What I'm putting my name on is how they are put together, and the rules that hold them together. The README has a glossary that maps my names to the usual ML terms.
 
