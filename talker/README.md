@@ -10,12 +10,13 @@ The talker is never trained to write what goes inside `<fact>`. Those tokens are
 
 ## Files
 
-- `team_data.py`: scripted team chats (one and two facts, "tiny doesn't know", small talk, refusing to guess numbers). Test things are never seen in training, 40% of training things are made-up names (so the talker has to copy them rather than recall them), and every value is random.
+- `team_data.py`: scripted team chats (one and two facts, where either fact may be unknown, plus "tiny doesn't know", small talk, and refusing to guess numbers). Test things are never seen in training, and every value is random. Half of the training things are practice names, so the talker has to copy them rather than recall them. These are real, rarer words taken from the stories (2 to 4 pieces each), or syllables when no stories file is given.
 - `teacher_chats.py`: optional. A bigger model (default Qwen 3.5 9B, Apache 2.0) writes chats in the Verax style, using `[tiny: ...]` and `{fact}` placeholders. The script fills in random values and drops any chat where Verax would say a number that neither the user nor tiny gave. Verax only learns from the text, so its weights still start random. Switch it off for a "pure" run.
 - `talk_format.py`: the chat format and the learn/skip mask.
 - `train.py`: trains the SentencePiece word list (8k pieces, digits split, byte fallback, chat marks as single pieces), then a small Llama-shaped model. Part 1 is stories only. Part 2 mixes stories, teacher chats and team chats. It stops by time and saves checkpoints.
+- `hands.py`: plain code around the talker that can't invent anything. The **number guard** lets Verax write a digit only if the number it is building came from tiny or from the user's message, so a made-up number can't be written at all (constrained decoding, like tiny's nudge). The **name snap** handles an ask about a name tiny doesn't have: if the user's message has exactly one word tiny does have, the ask is rewritten to that word ("yangtabel" -> "yangtze"), so the talker copies the right name into its sentence.
 - `grow.py`: grows a trained talker to the next size without starting over (see below).
-- `eval.py`: tests the talker the way the app would, with a pretend tiny. It reports the share of asks that are right, the share of values copied exactly, and how many replies contain made-up numbers, followed by sample replies and story starts.
+- `eval.py`: tests the talker the way the app would, with a pretend tiny. It reports the share of asks that are right, the share of values copied exactly, and how many replies contain made-up numbers, twice: once for the talker alone and once with the hands. Sample replies and story starts follow.
 - `verax_talker.ipynb`: the Kaggle notebook (GPU). It downloads TinyStories, makes the chats, trains, tests, and writes `verax-talker.gguf` (for llama.cpp on the phone) and `verax-talker.zip` (to grow from later).
 
 ## Sizes and growing
@@ -34,7 +35,7 @@ Every head is 64 wide, so each size can grow into the next. New layers start wit
 ## Running it yourself
 
 ```
-python team_data.py data 200000 500
+python team_data.py data 200000 500 TinyStoriesV2-GPT4-valid.txt
 python train.py config.json        # keys: see DEFAULTS in train.py
 python eval.py verax-talker data/team-test.jsonl report.txt
 python llama.cpp/convert_hf_to_gguf.py verax-talker --outfile verax-talker.gguf --outtype f16

@@ -15,7 +15,8 @@ Text format of one chat (this is exactly what the model sees):
     <|user|> how heavy is steel?
     <|verax|> [tiny: steel density]<fact>7850 kg/m3</fact> Steel has a density of 7850 kg/m3.<|end|>
 
-Run:  python team_data.py OUT_DIR [N_TRAIN] [N_TEST]
+Run:  python team_data.py OUT_DIR [N_TRAIN] [N_TEST] [STORIES_TXT]
+(STORIES_TXT gives real, rarer words to use as practice names; without it they are made of syllables.)
 """
 import json
 import os
@@ -160,7 +161,8 @@ Q_TWO = [
 A_ONE = [
     "The {k} of {t} is {v}.", "{T} has a {k} of {v}.", "Tiny says the {k} of {t} is {v}.",
     "It is {v}.", "{T}: {v}.", "The {k} is {v}.", "Here it is. The {k} of {t} is {v}.",
-    "Sure. {T} has a {k} of {v}.", "That would be {v}.",
+    "Sure. {T} has a {k} of {v}.", "That would be {v}.", "Sure. The {k} of {t} is {v}.",
+    "Tiny has it: the {k} of {t} is {v}.",
 ]
 A_UNKNOWN = [
     "Tiny doesn't have the {k} of {t} yet.", "I don't know the {k} of {t}. Tiny has no card for it.",
@@ -198,10 +200,28 @@ GUESS_REPLIES = ["I won't make up a number. Ask me about a thing and I'll check 
 
 SYLLABLES = ("ba be bi bo bu da de di do ka ke ki ko lo la li mo ma mi na ne no ra re ri ro "
              "sa se so ta te to va ve vo za zo pel tor mar lin dar gen vin bel cor ros tal").split()
-INVENT_RATE = 0.4  # share of training things that are made-up names: the talker must copy, not recall
+INVENT_RATE = 0.5  # share of training things that are practice names: the talker must copy, not recall
+
+
+PRACTICE_WORDS = []  # real, rarer words (from a stories file); filled by load_practice_words
+
+
+def load_practice_words(path, exclude):
+    """Rarer real words (seen 2-60 times) from a text file. In an 8k word list most of them
+    are 2-4 pieces, which is what the talker has to learn to copy."""
+    import collections
+    import re
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        counts = collections.Counter(re.findall(r"\b[a-z]{4,12}\b", f.read()))
+    words = sorted(w for w, c in counts.items() if 2 <= c <= 60 and w not in exclude)
+    PRACTICE_WORDS[:] = words
+    return len(words)
 
 
 def invent_name(rng):
+    if PRACTICE_WORDS and rng.random() < 0.85:
+        w = rng.choice(PRACTICE_WORDS)
+        return w + rng.choice(PRACTICE_WORDS) if rng.random() < 0.15 else w
     return "".join(rng.choice(SYLLABLES) for _ in range(rng.choice([2, 2, 3])))
 
 
@@ -258,10 +278,21 @@ def two_fact_chat(rng, things):
         t2 = pick_thing(rng, things, g, avoid=t)
         k1 = k2 = ks[0]
         q = rng.choice(Q_TWO[1:3]).format(k1=KIND_WORDS[k1][0], k1b=KIND_WORDS[k1][0], t=t, t2=t2)
-    v1 = make_value(rng, k1, KINDS[g][k1])
-    v2 = make_value(rng, k2, KINDS[g][k2])
-    reply = (ask(t, k1) + fact(v1) + " " + ask(t2, k2) + fact(v2) + " "
-             + f"The {KIND_WORDS[k1][0]} of {t} is {v1}, and the {KIND_WORDS[k2][0]} of {t2} is {v2}.")
+    kw1, kw2 = KIND_WORDS[k1][0], KIND_WORDS[k2][0]
+    # each fact can be missing on its own, so "X is A, and Y is B" isn't always two numbers
+    v1 = make_value(rng, k1, KINDS[g][k1]) if rng.random() < 0.75 else None
+    v2 = make_value(rng, k2, KINDS[g][k2]) if rng.random() < 0.75 else None
+    reply = ask(t, k1) + fact(v1 or UNKNOWN) + " " + ask(t2, k2) + fact(v2 or UNKNOWN) + " "
+    if v1 and v2:
+        reply += f"The {kw1} of {t} is {v1}, and the {kw2} of {t2} is {v2}."
+    elif v1:
+        reply += rng.choice([f"The {kw1} of {t} is {v1}. Tiny doesn't have the {kw2} of {t2} yet.",
+                             f"The {kw1} of {t} is {v1}, but I don't know the {kw2} of {t2}."])
+    elif v2:
+        reply += rng.choice([f"Tiny doesn't have the {kw1} of {t} yet. The {kw2} of {t2} is {v2}.",
+                             f"I don't know the {kw1} of {t}, but the {kw2} of {t2} is {v2}."])
+    else:
+        reply += f"Tiny doesn't have the {kw1} of {t} or the {kw2} of {t2} yet."
     return q, reply, [(t, k1, v1), (t2, k2, v2)]
 
 
@@ -302,6 +333,9 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     train_things, test_things = split_things()
     train_things["_invent"] = True  # test chats use only real, never-seen things
+    if len(sys.argv) > 4:  # a stories file to take practice names from
+        all_things = {t for ts in GROUPS.values() for t in ts}
+        print("practice words:", load_practice_words(sys.argv[4], all_things))
     for name, n, things, seed in (("team-train", n_train, train_things, 1),
                                   ("team-test", n_test, test_things, 2)):
         rows = build(n, things, seed)
