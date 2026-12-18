@@ -120,3 +120,18 @@ Code is in `talker/`. These were wiring checks on a 4-core CPU before the first 
 **Fixes (PR 6):** two-fact practice chats where either fact can be unknown; practice names from real, rarer story words instead of syllables; and hands (`hands.py`): a number guard (digits only from tiny or the user) and a name snap (an unknown ask is snapped to the one filed thing in the message). The test now reports the talker alone and with hands. The test set changed too (it now has two-fact chats with unknowns), so new scores are not exactly comparable to the table above.
 
 Check on CPU with the old 1M talker (200 test chats, new test set): talker alone got 15/164 right asks and 0/200 made-up numbers. With hands it got 114/164 right asks, 112/142 exact copies and 0/200 made-up numbers. Most of that gain is the name snap doing tiny's lookup. The talker still has to get the kind right and write the reply.
+
+## 18 Dec 2026: base run with the fixes (17M, 4 h, pure, PR 7 data)
+
+| test (500 chats) | talker alone | with hands |
+|---|---|---|
+| asked tiny for the right thing | 350 / 417 | 360 / 417 |
+| copied tiny's value exactly | 309 / 369 | 323 / 369 |
+| no ask when none was needed | 83 / 83 | 83 / 83 |
+| replies with a made-up number | 0 / 500 | 0 / 500 |
+
+**What it showed:** made-up numbers went from 27 to 0 even without hands, so the cause really was the practice chats. Two-fact replies with one unknown now come out right. Most rare names are copied correctly now.
+
+**Still wrong:** a few words (rhino, amazon) send the ask off the rails ("[tiny: Sure. The diet of Sure…"), so the ask never closes. Sometimes the value is right but the name in the sentence is wrong ("Sure. Crocodo has a height of 70517 feet"). With no teacher it still asks tiny about non-fact questions ("what should i cook" -> [tiny: tonight speed]).
+
+**Next (PR 8):** an ask guard in the hands (letters only, at most five words, close only after a known kind). On the old 1M talker it changed nothing (114/164 with or without it), because that talker's misses are wrong kinds, not broken asks. It has not been tried on the 17M talker yet.

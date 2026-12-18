@@ -71,3 +71,32 @@ def snap(thing, user_text, filed, already=()):
         if difflib.SequenceMatcher(None, thing, best).ratio() >= 0.5:
             return best
     return thing
+
+
+def ask_forms(user_text, kinds):
+    """Every ask the talker may write: one or two words from the message, a kind tiny knows, then ]."""
+    raw = re.findall(r"[A-Za-z][A-Za-z\-]*", user_text)
+    things = set(raw) | {w.lower() for w in raw}
+    low = [w.lower() for w in raw]
+    things |= {f"{a} {b}" for a, b in zip(low, low[1:])}
+    return [f" {t} {k}]" for t in things for k in kinds]
+
+
+def ask_ok(ask_text, forms):
+    """strict ask guard: ask_text (what follows "[tiny:" so far) must start an allowed ask."""
+    return any(f.startswith(ask_text) for f in forms)
+
+
+_PART = re.compile(r"^ ?[A-Za-z\-]*( [A-Za-z\-]+){0,4} ?$")
+
+
+def ask_shape_ok(ask_text, kinds):
+    """light ask guard: only letters, at most 5 words, and ] only right after "thing kind"
+    with a kind tiny knows. The thing itself is left to the talker (and the name snap)."""
+    if "]" in ask_text:
+        if not ask_text.endswith("]") or ask_text.count("]") > 1:
+            return False
+        words = ask_text[:-1].split()
+        return any(len(words) > len(k.split()) and " ".join(words[-len(k.split()):]).lower() == k
+                   and len(words) - len(k.split()) <= 2 for k in kinds)
+    return bool(_PART.match(ask_text))

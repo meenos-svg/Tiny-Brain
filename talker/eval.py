@@ -23,6 +23,7 @@ import sentencepiece as spm
 import torch
 
 import hands as H
+from team_data import KINDS
 from talk_format import ASK, END, FACT_CLOSE, FACT_OPEN, prompt
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -41,13 +42,17 @@ class Talker:
     def __init__(self, model, sp, dev):
         self.model, self.sp, self.dev = model, sp, dev
         self.end_id = sp.piece_to_id(END)
+        # kinds tiny knows (in the app: the kinds in tiny's bank)
+        self.kinds = sorted({k for g in KINDS.values() for k in g})
+        self.strict_ask = False  # True: the thing must be a word from the message
 
     @torch.no_grad()
     def run(self, text, bank, user="", hands=False, max_new=120, max_asks=3, temperature=0.0):
         """Answer with the host loop. bank: {(thing, kind): value or None}. Returns the raw reply.
-        hands=True turns on the number guard and the name snap (hands.py)."""
+        hands=True turns on the number guard, the ask guard and the name snap (hands.py)."""
         ids = [self.sp.bos_id()] + self.sp.encode(text)
         filed = {t for (t, _), v in bank.items() if v}
+        forms = H.ask_forms(user, self.kinds) if hands else []
         given, asked = [], []
         reply, asks = "", 0
         out_ids = []
@@ -62,18 +67,29 @@ class Talker:
             nxt = order[0]
             if hands:
                 allowed = H.allowed_numbers(user, given)
-                nxt = self.end_id
+                j = reply.rfind(ASK)
+                in_ask = j >= 0 and FACT_OPEN not in reply[j:]
+                if in_ask:  # an unfinished ask: if none of the top 50 fits, look through every piece
+                    order = order + [c for c in torch.argsort(logits, descending=True).tolist() if c not in order]
+                nxt = None
                 for c in order:
                     if c in (self.end_id, self.sp.eos_id()):
-                        ok = H.number_will_end(reply, allowed)
+                        ok = not in_ask and H.number_will_end(reply, allowed)
                     else:
                         trial = self.sp.decode(out_ids + [c])
-                        ok = H.numbers_ok(trial, allowed)
-                        if ok and not any(ch.isdigit() for ch in trial[len(reply):]):
-                            ok = H.number_will_end(reply, allowed) or trial[len(reply):][:1] in ".,"
+                        if in_ask:
+                            a = trial[j + len(ASK):]
+                            ok = trial.startswith(reply) and (H.ask_ok(a, forms) if self.strict_ask
+                                                              else H.ask_shape_ok(a, self.kinds))
+                        else:
+                            ok = H.numbers_ok(trial, allowed)
+                            if ok and not any(ch.isdigit() for ch in trial[len(reply):]):
+                                ok = H.number_will_end(reply, allowed) or trial[len(reply):][:1] in ".,"
                     if ok:
                         nxt = c
                         break
+                if nxt is None:
+                    nxt = self.end_id
             if nxt in (self.end_id, self.sp.eos_id()):
                 break
             out_ids.append(nxt)
@@ -158,7 +174,7 @@ def main():
         }
     summary = summaries
     out = ["VERAX TALKER TEST", "Test things were never seen in training; every value is made up fresh.",
-           "'talker alone' = no help. 'with hands' = number guard + name snap (hands.py), as the app would run it."]
+           "'talker alone' = no help. 'with hands' = number guard + ask guard + name snap (hands.py), as the app would run it."]
     for name, sm in summaries.items():
         out += ["", name.upper()] + [f"{k}: {v}" for k, v in sm.items()]
     out += ["", "OPEN QUESTIONS (tiny's bank is empty here, so any fact should be 'unknown')"]
