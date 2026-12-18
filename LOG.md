@@ -74,3 +74,28 @@ At growth, before any training, on all 12 runs: 0 of 786 old answers changed, th
 - The miss log can only catch "i do not know" or lost turns on its own. A confident wrong answer needs you to type "wrong".
 
 **Open next:** a gate so the child only speaks when a lesson word is in the question (like tiny-grow's router); a skill unlike the old ones; a second growth.
+
+## 18 Dec 2026: Verax talker, first small-scale check (CPU, no GPU)
+
+Code is in `talker/`. These were wiring checks on a 4-core CPU before the first Kaggle run. They don't tell us how good the talker will be.
+
+**Setup:** a 1M-parameter talker (old micro shape), trained for 20 minutes (about 3,000 steps of 32 × 256 tokens). Stories were 19,000 scripted ones, not TinyStories, because Hugging Face is blocked here. There were 30,000 team chats and 3,000 fake teacher chats. The test used 300 chats about 39 things it never saw.
+
+| test | result |
+|---|---|
+| asked tiny for the right thing and kind | 29 / 252 |
+| copied tiny's value exactly | 24 / 223 |
+| no ask when none was needed (small talk) | 48 / 48 |
+| replies with a made-up number | 1 / 300 |
+| llama.cpp GGUF gives the same greedy reply as PyTorch | yes, on the 3 prompts tried |
+| growth 1.9M → 4.2M → 17M changes the answers | no (largest log-odds change about 4e-6) |
+
+**What it showed:**
+- The format works end to end, from training through the pretend-tiny loop to the GGUF.
+- It picks the right kind most of the time but often garbles new thing names (it gave "jordan" for japan and "dolinmi" for dolphin). Copying an unseen name is the hard part at this size and time. A first run without made-up names got 0 / 249, so adding them helped.
+- With no teacher chats, it asks tiny about everything, even "what should I cook". The scripted chats are mostly fact questions.
+
+**What this does not show:**
+- Anything about English quality on real TinyStories, or the 17M size.
+- The teacher path with a real teacher model. It was checked only on hand-written teacher outputs.
+- Phone speed.
