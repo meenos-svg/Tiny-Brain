@@ -45,6 +45,8 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 17 | Verax's own talker with a fact slot | 18 Dec | Partly | From-scratch small LM + tool calls; loss masking; constrained decoding |
 | 18 | The judge | 18 Dec | Partly | Verifier / reward model |
 | 19 | Gemma as teacher (wordings, lessons, chats) | 16-18 Dec | Partly | Distillation by data (synthetic training data) |
+| 20 | Coding team split (talker plans, coder writes, hands test) | idea 19 Dec, not built yet | Yes | Planner/executor split; task decomposition |
+| 21 | Scribe memory cell (a notebook for the plan) | idea 19 Dec, not built yet | Yes | Scratchpad; external / working memory |
 
 ## Each idea in plain words
 
@@ -195,6 +197,24 @@ None of these parts is new on its own. Each one below has earlier research, and 
 - **Key papers:**
   - Wang et al., *Self-Instruct: Aligning Language Models with Self-Generated Instructions*, 2022. https://arxiv.org/abs/2212.10560
   - Eldan and Li, TinyStories (above), which trained small models on text written by a bigger one. https://arxiv.org/abs/2305.07759
+
+### 20. Coding team split (idea, not built yet)
+- **Idea:** 19 Dec 2026. Not built yet.
+- **What it would do:** a talker doesn't need to write code, and a coder can't be asked in plain words. That's the problem. So split the job: the talker turns my plain-words request into a short, exact job list. A small code-only model writes code from that list. Tiny supplies the facts, and the code hands test the result.
+- **Research name:** planner/executor split; task decomposition.
+- **Key papers:**
+  - Zhou et al., *Least-to-Most Prompting Enables Complex Reasoning in Large Language Models* (break a problem into smaller steps first), 2022. https://arxiv.org/abs/2205.10625
+  - Wang et al., *Plan-and-Solve Prompting* (plan first, then carry out the plan), 2023. https://arxiv.org/abs/2305.04091
+  - Shen et al., *HuggingGPT* (one model plans, other models do the parts), 2023. https://arxiv.org/abs/2303.17580
+
+### 21. Scribe memory cell (idea, not built yet)
+- **Idea:** 19 Dec 2026. Not built yet.
+- **What it would do:** a scribe keeps a notebook with the plan, what's done, and what each file does. A small model then holds only its notes and one step at a time, not the whole job.
+- **Research name:** scratchpad; external / working memory.
+- **Key papers:**
+  - Nye et al., *Show Your Work: Scratchpads for Intermediate Computation with Language Models*, 2021. https://arxiv.org/abs/2112.00114
+  - Graves, Wayne and Danihelka, *Neural Turing Machines* (a network with memory it can read and write), 2014. https://arxiv.org/abs/1410.5401
+  - Packer et al., *MemGPT: Towards LLMs as Operating Systems* (a model that keeps its own notes outside its context), 2023. https://arxiv.org/abs/2310.08560
 
 ## Adding a new idea
 
