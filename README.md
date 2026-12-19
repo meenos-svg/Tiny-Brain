@@ -12,6 +12,7 @@ A from-scratch tiny AI in NumPy, trained on the phone in Termux. It is separate 
 - `tiny-grow-runner.py`: lets a trained tiny-mark runner grow up without starting over. It logs the questions it misses, you label them once (`teach`), and the next dose adds one silent new cell plus any new words, then trains only those while replaying the old jobs. Needs `tiny-mark.py` beside it and a trained `tiny-mark-brain-N.npz`.
 - `talker/`: Verax's own talker, built from scratch and trained on Kaggle's free GPU. It does the wording and asks tiny for every fact. See `talker/README.md`.
 - `LOG.md`: the running log of what was tried and what it showed.
+- `docs/ideas-and-research.md`: my ideas, the date each was built, and the research names and papers they turned out to match. Kept up to date.
 
 ## First run on the phone (Termux)
 
