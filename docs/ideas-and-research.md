@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test; scribe, coding split and teaser bank built).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -45,9 +45,10 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 17 | Verax's own talker with a fact slot | 18 Dec | Partly | From-scratch small LM + tool calls; loss masking; constrained decoding |
 | 18 | The judge | 18 Dec | Partly | Verifier / reward model |
 | 19 | Gemma as teacher (wordings, lessons, chats) | 16-18 Dec | Partly | Distillation by data (synthetic training data) |
-| 20 | Coding team split (talker plans, coder writes, hands test) | idea 19 Dec, not built yet | Yes | Planner/executor split; task decomposition |
-| 21 | Scribe memory cell (a notebook for the plan) | idea 19 Dec, not built yet | Yes | Scratchpad; external / working memory |
+| 20 | Coding team split (talker plans, coder writes, hands test) | 19 Dec 2026 | Yes | Planner/executor split; task decomposition |
+| 21 | Scribe memory cell (a notebook for the plan) | 19 Dec 2026 | Yes | Scratchpad; external / working memory |
 | 22 | Merge by itself (when, how small, keep or throw away) | 19 Dec | Yes (rules from my report-reading; written with Claude) | Progress & Compress; CPG; architecture/size search |
+| 23 | Teaser bank (checked code samples for the coder) | 19 Dec 2026 | Yes | Retrieval-augmented code generation; skill library |
 
 ## Each idea in plain words
 
@@ -201,23 +202,37 @@ None of these parts is new on its own. Each one below has earlier research, and 
   - Wang et al., *Self-Instruct: Aligning Language Models with Self-Generated Instructions*, 2022. https://arxiv.org/abs/2212.10560
   - Eldan and Li, TinyStories (above), which trained small models on text written by a bigger one. https://arxiv.org/abs/2305.07759
 
-### 20. Coding team split (idea, not built yet)
-- **Idea:** 19 Dec 2026. Not built yet.
-- **What it would do:** a talker doesn't need to write code, and a coder can't be asked in plain words. That's the problem. So split the job: the talker turns my plain-words request into a short, exact job list. A small code-only model writes code from that list. Tiny supplies the facts, and the code hands test the result.
-- **Research name:** planner/executor split; task decomposition.
+### 20. Coding team split
+- **Idea:** 19 Dec 2026. **Built:** 19 Dec 2026 (app PR 144), together with the scribe (21).
+- **What it does:** a talker doesn't need to write code, and a coder can't be asked in plain words. That's the problem. So split the job: the talker (Gemma) turns my plain-words request into a short, exact job list, 2 to 6 steps that each name a function. A small code-only model writes one step at a time from that list. Tiny supplies the facts, and the code hands check each step. A step that fails the check goes back to the coder once with the reason, then waits for me.
+- **Research name:** planner/executor split; task decomposition; decomposing a program into functions; self-debugging from feedback.
 - **Key papers:**
   - Zhou et al., *Least-to-Most Prompting Enables Complex Reasoning in Large Language Models* (break a problem into smaller steps first), 2022. https://arxiv.org/abs/2205.10625
   - Wang et al., *Plan-and-Solve Prompting* (plan first, then carry out the plan), 2023. https://arxiv.org/abs/2305.04091
   - Shen et al., *HuggingGPT* (one model plans, other models do the parts), 2023. https://arxiv.org/abs/2303.17580
+  - Zelikman et al., *Parsel: Algorithmic Reasoning with Language Models by Composing Decompositions* (write a program as named functions, one at a time), 2022. https://arxiv.org/abs/2212.10561
+  - Chen et al., *Teaching Large Language Models to Self-Debug* (fix code from the checker's feedback), 2023. https://arxiv.org/abs/2304.05128
 
-### 21. Scribe memory cell (idea, not built yet)
-- **Idea:** 19 Dec 2026. Not built yet.
-- **What it would do:** a scribe keeps a notebook with the plan, what's done, and what each file does. A small model then holds only its notes and one step at a time, not the whole job.
+### 21. Scribe memory cell
+- **Idea:** 19 Dec 2026. **Built:** 19 Dec 2026 (app PR 144).
+- **What it does:** a scribe keeps a notebook for one coding task and keeps the ball rolling: it decides who acts next and hands each step out. The notebook is grouped by team member: the goal and plan (talker), one line per part written so far (coder), facts (tiny), check results (hands), and my notes. The coder only ever sees the goal, those one-line notes, the facts, my notes and its one step. It never sees the whole chat or the earlier code, so its prompt stays the same size however long the job gets. I can read, edit and clear the notebook in the chat.
 - **Research name:** scratchpad; external / working memory.
 - **Key papers:**
   - Nye et al., *Show Your Work: Scratchpads for Intermediate Computation with Language Models*, 2021. https://arxiv.org/abs/2112.00114
   - Graves, Wayne and Danihelka, *Neural Turing Machines* (a network with memory it can read and write), 2014. https://arxiv.org/abs/1410.5401
   - Packer et al., *MemGPT: Towards LLMs as Operating Systems* (a model that keeps its own notes outside its context), 2023. https://arxiv.org/abs/2310.08560
+- **Result (19 Dec 2026, off the phone, small coders on a 4-core CPU):** 8 coding tasks of 4 to 6 functions each (lumber list, stud count, paint, stairs, concrete and others), graded by running 35 hidden tests, 2 tries each (1 for Qwen 2.5, the slowest here). The same plan was used for every way of working:
+
+  | Coder | Whole program at once | Chat, one step per message | Scribe | Scribe without the check |
+  |---|---|---|---|---|
+  | Qwen 3 1.7B (2 tries) | 49/70 tests, prompt up to 369 | 48/70, prompt up to 2,591 | **51/70**, prompt up to 483 | 47/70 |
+  | Qwen 2.5 1.5B (1 try) | 19/35, up to 365 | **20/35**, up to 2,857 | 18/35, up to 501 | 17/35 |
+  | Qwen 3 0.6B (2 tries) | **27/70** | **27/70** | 13/70 | 11/70 |
+
+  Time per task (1.7B): chat 103 s, whole at once 32 s, scribe 20 s.
+
+  What it shows: on jobs this short, the scribe doesn't make the code more right. With the 1.5B to 1.7B coders it scored about the same as working without it (within a couple of tests). What it does change is size and speed: the coder's prompt stays flat, about a fifth of the chat way's by the last step, and the 1.7B run was about 5 times faster than the chat way. The hands' check is what helps the score: turning it off cost 1 to 4 tests. A 0.6B coder did clearly worse with the scribe, because it often couldn't write a step in the expected shape, and one stuck step stops the line. So the scribe fits a coder of about 1.5B and up, which is what the phone uses (Qwen 2.5 Coder 1.5B or 7B). The real test is a longer job: past about 6 steps the chat way starts dropping old turns, while the scribe's notes keep every part. That wasn't tested yet.
+  Honest limits: these are my own small tasks. Some fixes to the hands' check were made after looking at the first runs on these same tasks. Qwen 2.5 Coder itself wasn't reachable from the test machine, so similar models stood in. The check can't run code on the phone, and it hasn't been tried on the phone yet.
 
 ### 22. Merge by itself
 - **Built:** 19 Dec 2026, app PR 142 (not yet tried on the phone).
@@ -237,6 +252,15 @@ All on the same ~300-lesson brain, with the real engine and app code, off the ph
 | Soft targets in a merge (the old brain shows its whole spread of chances) | Knowledge distillation (Hinton et al. 2015) | Same end scores, a bit steadier, but each step was about 3.5 times slower here (the teacher runs too). The test merge started near the bar, so it is weak evidence. | No |
 | 8-bit numbers | Quantization (Jacob et al. 2017, https://arxiv.org/abs/1712.05877) | Rounding every weight to 8 bits changed no answer at all (4 bits did: wrong facts 2 to 9). On a trained brain the locked base cells' forward pass is about 2/3 of a step, so 8-bit math there could give up to about 1.5 times the steps per second. Needs new engine code and a phone timing. | Not built yet; promising |
 | Early exit (easy problems stop after the first cells) | Early-exit networks (Teerapittayanon et al. 2016, https://arxiv.org/abs/1709.01686) | Doesn't fit Verax: the newest skills live in the last (child) cells, so exiting early skips exactly what is being learned, and it needs an extra answer head that the merge would have to rebuild. The nudge already skips the learning half on sure problems. | No |
+
+### 23. Teaser bank
+- **Idea:** 19 Dec 2026. **Built:** 19 Dec 2026 (app PR 144).
+- **What it does:** a bank for coding, where a card is a small code sample, not a fact (I call them teasers). When a scribe step passes the hands' check, its function is offered as a teaser. It waits for my OK, like every other card. Only OK'd teasers go to the coder, when a step's words match the teaser's.
+- **Research name:** retrieval-augmented code generation; skill library.
+- **Key papers:**
+  - Parvez et al., *Retrieval Augmented Code Generation and Summarization*, 2021. https://arxiv.org/abs/2108.11601
+  - Wang et al., *Voyager: An Open-Ended Embodied Agent with Large Language Models* (keeps a library of code skills that worked and reuses them), 2023. https://arxiv.org/abs/2305.16291
+- **Not measured yet.** It needs a few real tasks first, so the bank has something in it.
 
 ## Adding a new idea
 
