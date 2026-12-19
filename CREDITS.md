@@ -39,7 +39,8 @@ My own models, from random weights. These are the tools used to train them. No o
 | Gemma 4 12B (GGUF) | bigger talker | Apache 2.0 | ✅ |
 | Qwen 3.5 9B (Alibaba) | write-ups, teacher-written chats | Apache 2.0 | ✅ |
 | Qwen 2.5 Coder 7B and 1.5B | coding in team mode | Apache 2.0 | ✅ (the 3B is NOT: Qwen research license, not used) |
-| Qwen 3 0.6B | small talker test | Apache 2.0 | ✅ |
+| Qwen 3 0.6B | small talker test; scribe coding test (off the phone) | Apache 2.0 | ✅ |
+| Qwen 3 1.7B and Qwen 2.5 1.5B Instruct | stand-in coders for the scribe coding test, off the phone only (19 Dec) | Apache 2.0 | ✅ |
 | SmolLM2 135M / 360M (Hugging Face) | small talker test | Apache 2.0 | ✅ |
 | Ministral 3 8B Instruct 2512 (Mistral) | bigger talker | Apache 2.0 | ✅ |
 | Gemma 3 270M | small talker test | Gemma Terms of Use | ⚠️ not Apache; has a use policy. Drop it before any public or paid release |
