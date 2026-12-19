@@ -62,6 +62,45 @@ All numbers are from my own runs. Most are from 3 separate starts (different ran
 
 **Borrowed small talkers plus Verax's facts (17 Dec, PC).** Four small open models (135M to 600M) answered 44 fact questions, 3 runs each. Alone, they got 21-57 of 108 right and stated 33-56 wrong values. With Verax's bank behind them: 96-108 right and 0-3 wrong values. **The bank turns a small talker that makes things up into one that mostly doesn't.**
 
+## Update, 19 December 2026: Verax merges itself (grow, then fold, many times)
+
+**What I wanted.** Every time Verax learns new words it grows a new cell, and every cell makes training slower. Merging folds the extra cells back into a few fresh ones that relearn everything (old jobs plus every lesson) while the old brain stays in use, and the small one only takes over once it scores as well. Until now I did that by hand. I wanted it to happen by itself, over and over, without losing what it already knew.
+
+**How it decides (my rules).** It uses the same things I was already reading in the training reports:
+- *When:* 3 or more cells have grown since the last merge (or it is at the 8-child limit), the newest lessons have had time to sink in, and every old job and the lessons score 90% or more, so the bar the merge has to beat is a fair one. Speed is logged but not used, because on the phone it swings 10 to 27 steps/s with power modes while the brain stays the same.
+- *How small:* the first merge goes to 6 cells. Each merge that takes over tries one cell fewer next time. A size that fails is never tried again, so it goes back up one. It shrinks until the check fails, keeps the last size that passed, and grows again by itself when what it knows outgrows that size.
+- *Keep or throw away:* the same score check as before after every merge dose. A merge is thrown away after 4 checks, or when it has made no new best in 2 checks in a row (skills taking turns slipping, which is what my by-hand 4-cell merge did: 98.2, 97.9, 97.4).
+- *Safety:* the old brain is never touched during a merge and is kept as a backup. Wrong facts may not go up at all. A by-hand switch back wins (it waits for the next growth), and there is an off switch.
+
+**Results (off the phone, the app's own code on a PC).** Each round taught 3 new kinds of fact, each with 2 or 3 new words, so each growth got a cell. A copy that never merges was run on the same lessons for comparison. One seed each, so this is a first look, not proof.
+
+*Light load* (9 new lessons a round, 8 rounds, 72 lessons in the end):
+- 6 merges, all took over: 9 to 6 cells, then 10 to 5, then 8 to 4, then 7 to 4 three times. 4 cells is the floor, and it held there.
+- Old jobs: 99.4-99.9% the whole way, the same as the copy that never merged (99.4-99.7%).
+- Every round's lessons, round 1's included, stayed at 100%. Wrong facts: 0 in every check.
+- Size: about 216,000 numbers before the first merge; about 127,000-133,000 after the later ones, against about 267,000 for the never-merge copy.
+
+*Heavy load* (39 new lessons a round, 6 rounds, 234 lessons in the end):
+- The first merge, 9 to 6 cells, slid 98.1, 97.8, 97.3 against a bar of 98.6, and was thrown away by the "no new best in 2 checks" rule. The old brain went on untouched.
+- The next tries went to 7 cells and took over (11 to 7, twice). So the size search settled at 7 cells for this load, against 4 for the light one. **The right size depends on how much it knows, and it found that size by itself.**
+- Old jobs 99.5-99.7% and every round's lessons 100%, the same as the copy that never merged. Wrong facts: 0.
+
+![Light load: old skills, cells and speed over 8 rounds](img/merge-rounds-light.png)
+
+![Heavy load: old skills, cells and speed over 6 rounds](img/merge-rounds-heavy.png)
+
+*Speed* (engine only, same PC, 2 threads): 4 cells 28.5 steps/s, 7 cells 17.5, 11 cells 10.9. So a brain merged to 4 cells trains about 2.6 times as fast as one left at 11, and 7 cells about 1.6 times.
+
+**Where this comes from (prior art I found afterwards).** I came to these ideas on my own, without an ML background, and only searched for related work after building them. The pieces exist:
+- Growing new capacity without changing old answers: Net2Net (Chen, Goodfellow and Shlens, 2015).
+- Folding a big network into a smaller one that relearns what it did: knowledge distillation (Hinton, Vinyals and Dean, 2015) and Born-Again Networks (Furlanello et al., 2018).
+- Grow, then compress, then repeat, for learning task after task: Progress & Compress (Schwarz et al., DeepMind, 2018) and Compacting, Picking and Growing / CPG (Hung et al., NeurIPS 2019). These are the closest to this loop.
+- Skipping problems the model is already sure of: Selective Backprop (Jiang et al., 2019).
+
+What I think is new here is the combination at this tiny size on a phone (facts kept outside the model in a bank, so a merge can never change a fact), rules for when and how small to merge that come from the same numbers in the training report, a size search that settles by itself, and measuring how well old skills hold over many grow-and-merge rounds on one small brain. I couldn't find anyone who reported that last measurement.
+
+**Limits.** The lessons in these runs are made-up templates, easier than real questions. One seed per load. On the phone a check comes after a whole dose (tens of thousands of steps), while here it came every 3,000 steps, so the phone gives a merge more time to catch up. The merge rules are in my app (field-brain PR 142) and have not yet run on the phone.
+
 ## Limits (honest list)
 
 - **The runner is not a conversation model.** It asks for facts and states them. Small talk is a few memorised replies.
@@ -80,6 +119,7 @@ All numbers are from my own runs. Most are from 3 separate starts (different ran
 - **16 Dec:** tiny-grow-runner (miss log, lessons, silent growth, freeze, replay). First growth on the phone. Moods and people memory in the app.
 - **17 Dec:** self-play, the heart, team mode, math and code hands, the science zone, borrowed small talker test. Public name chosen: Verax ("truthful").
 - **18 Dec:** this write-up, Apache 2.0 license, credits list.
+- **19 Dec:** merging by itself: when, how small, keep or throw away; tested over many rounds.
 
 ## What's next
 

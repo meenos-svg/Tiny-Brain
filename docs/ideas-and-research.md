@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (practice and speed-up tests).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -47,6 +47,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 19 | Gemma as teacher (wordings, lessons, chats) | 16-18 Dec | Partly | Distillation by data (synthetic training data) |
 | 20 | Coding team split (talker plans, coder writes, hands test) | idea 19 Dec, not built yet | Yes | Planner/executor split; task decomposition |
 | 21 | Scribe memory cell (a notebook for the plan) | idea 19 Dec, not built yet | Yes | Scratchpad; external / working memory |
+| 22 | Merge by itself (when, how small, keep or throw away) | 19 Dec | Yes (rules from my report-reading; written with Claude) | Progress & Compress; CPG; architecture/size search |
 
 ## Each idea in plain words
 
@@ -113,7 +114,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 - **Key papers:**
   - Schwarz et al., *Progress & Compress: A scalable framework for continual learning*, 2018. Closest match to my loop. https://arxiv.org/abs/1805.06370
   - Hung et al., *Compacting, Picking and Growing for Unforgetting Continual Learning*, NeurIPS 2019. https://arxiv.org/abs/1910.06562
-- **What may be new:** many rounds of this on a phone, measured for forgetting each round. Not done yet.
+- **What may be new:** many rounds of this on one tiny brain, measured for forgetting each round. First measured 19 Dec (off the phone): see idea 22 and `docs/verax-design.md`.
 
 ### 8. Nudge (skip what it already knows)
 - **Built:** 17 Dec (app PR 105). On a trained brain: 28 steps per CPU-second instead of 10, same scores.
@@ -217,6 +218,13 @@ None of these parts is new on its own. Each one below has earlier research, and 
   - Nye et al., *Show Your Work: Scratchpads for Intermediate Computation with Language Models*, 2021. https://arxiv.org/abs/2112.00114
   - Graves, Wayne and Danihelka, *Neural Turing Machines* (a network with memory it can read and write), 2014. https://arxiv.org/abs/1410.5401
   - Packer et al., *MemGPT: Towards LLMs as Operating Systems* (a model that keeps its own notes outside its context), 2023. https://arxiv.org/abs/2310.08560
+
+### 22. Merge by itself
+- **Built:** 19 Dec 2026, app PR 142 (not yet tried on the phone).
+- **What it does:** decides by itself, from the numbers in the training report, when to merge (3 cells grown since the last merge, newest lessons learned, every old job at 90%+), how small (start at 6 cells, one fewer after each merge that passes, never a size that failed), and when to throw a merge away (4 checks without passing, or no new best in 2 checks). The old brain is never touched, and wrong facts may not go up.
+- **Result (off the phone, 19 Dec):** light load: 6 merges in 8 rounds, all passed, settled at 4 cells. Heavy load: 6 cells failed and was thrown away, settled at 7 cells. Old skills stayed the same as a copy that never merged, and wrong facts stayed at 0. Details and charts in `docs/verax-design.md`.
+- **Research name:** Progress & Compress and CPG (grow, then compress, repeat); picking the smallest size that still passes is a simple form of architecture/size search.
+- **Key papers:** Schwarz et al. 2018 (https://arxiv.org/abs/1805.06370); Hung et al. 2019 (https://arxiv.org/abs/1910.06562); Hinton, Vinyals and Dean, *Distilling the Knowledge in a Neural Network*, 2015 (https://arxiv.org/abs/1503.02531).
 
 ## Speed-up tests, 19 December 2026
 
