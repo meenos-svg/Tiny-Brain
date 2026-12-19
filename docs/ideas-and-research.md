@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026.
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (practice and speed-up tests).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -36,9 +36,9 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 8 | Nudge (skip what it already knows) | 17 Dec | Yes | Selective Backprop; loss-based example skipping |
 | 9 | Miss bank and the heart | 16-17 Dec | Yes | Hard-example mining; spaced repetition; active learning |
 | 10 | Self-play on real cards | 17 Dec | No | Self-generated quizzes with a checker (related to self-training, STaR) |
-| 11 | Noise training | 17 Dec | No | Noise / typo data augmentation |
+| 11 | Noise training (on by default since 19 Dec) | 17 Dec | No | Noise / typo data augmentation |
 | 12 | Spaced repetition boxes | 17 Dec | No | Spaced repetition (Leitner boxes) |
-| 13 | Focus on misses, easy first | 17 Dec | No | Hard-example mining; curriculum learning |
+| 13 | Focus on misses, easy first (tested 19 Dec, taken out) | 17 Dec | No | Hard-example mining; curriculum learning |
 | 14 | Teacher cards wait for my OK (the OK pile) | 16 Dec | Yes | Human-in-the-loop learning |
 | 15 | Team mode (Gemma talks, tiny gives facts) | 17 Dec | Partly | Retrieval-augmented generation (RAG) |
 | 16 | Doubt checker | idea 17-18 Dec; first piece built 17 Dec | Yes | Truth discovery; fact verification; consistency checking |
@@ -138,6 +138,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 
 ### 11. Noise training
 - **Built:** 17 Dec (app PR 90, off by default). Noisy questions 294 to 298 of 300, clean unchanged.
+- **Fair test, 19 Dec:** on a ~300-lesson brain (3 seeds, same start, same steps) it lifted new wordings from 92.1% to 93.3%, messy questions from 99.6% to 100%, and wrong facts went from 11 to 9 of 240. It had no speed cost. Turned on by default (app PR 145).
 - **What it does:** adds typos, swapped words and a stray "um" to a quarter of the lesson questions.
 - **Research name:** noise data augmentation.
 - **Key paper:** Belinkov and Bisk, *Synthetic and Natural Noise Both Break Neural Machine Translation*, 2017. https://arxiv.org/abs/1711.02173
@@ -150,6 +151,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 
 ### 13. Focus on misses, easy first
 - **Built:** 17 Dec (app PR 88, off by default). Honest result: no gain at this size.
+- **Fair test, 19 Dec:** on a ~300-lesson brain (3 seeds, scored from 25 to 3,000 steps), neither learned new lessons faster or scored higher than the defaults (self-play, spaced repetition, nudge). Both were taken out of the app (app PR 145). A likely reason: the nudge and spaced repetition already spend the effort where the misses are.
 - **Research name:** hard-example mining; curriculum learning.
 - **Key paper:** Bengio et al., *Curriculum Learning*, ICML 2009. https://doi.org/10.1145/1553374.1553380
 
@@ -215,6 +217,18 @@ None of these parts is new on its own. Each one below has earlier research, and 
   - Nye et al., *Show Your Work: Scratchpads for Intermediate Computation with Language Models*, 2021. https://arxiv.org/abs/2112.00114
   - Graves, Wayne and Danihelka, *Neural Turing Machines* (a network with memory it can read and write), 2014. https://arxiv.org/abs/1410.5401
   - Packer et al., *MemGPT: Towards LLMs as Operating Systems* (a model that keeps its own notes outside its context), 2023. https://arxiv.org/abs/2310.08560
+
+## Speed-up tests, 19 December 2026
+
+All on the same ~300-lesson brain, with the real engine and app code, off the phone. "Defaults" means self-play, spaced repetition and the nudge on.
+
+| Idea | Research name | Result | Kept? |
+|---|---|---|---|
+| Train near-duplicate lessons once (lessons one word apart) | Data pruning / deduplication (Lee et al. 2021, https://arxiv.org/abs/2107.06499) | Same scores, same speed. Spaced repetition already rests lessons it knows. | No |
+| Train only a small core set (1 or 2 lessons per kind) from scratch | Coreset selection / dataset distillation (Wang et al. 2018, https://arxiv.org/abs/1811.10959) | 1 per kind (42 lessons): new fact wordings still 99-100%, so card wordings compress very well. But small talk and math lessons stay unlearned: the lesson pile sits at 88% vs 98.75% with all 295, and 2 per kind reaches about 95%. No faster per step. | No (the finding stays) |
+| Soft targets in a merge (the old brain shows its whole spread of chances) | Knowledge distillation (Hinton et al. 2015) | Same end scores, a bit steadier, but each step was about 3.5 times slower here (the teacher runs too). The test merge started near the bar, so it is weak evidence. | No |
+| 8-bit numbers | Quantization (Jacob et al. 2017, https://arxiv.org/abs/1712.05877) | Rounding every weight to 8 bits changed no answer at all (4 bits did: wrong facts 2 to 9). On a trained brain the locked base cells' forward pass is about 2/3 of a step, so 8-bit math there could give up to about 1.5 times the steps per second. Needs new engine code and a phone timing. | Not built yet; promising |
+| Early exit (easy problems stop after the first cells) | Early-exit networks (Teerapittayanon et al. 2016, https://arxiv.org/abs/1709.01686) | Doesn't fit Verax: the newest skills live in the last (child) cells, so exiting early skips exactly what is being learned, and it needs an extra answer head that the merge would have to rebuild. The nudge already skips the learning half on sure problems. | No |
 
 ## Adding a new idea
 
