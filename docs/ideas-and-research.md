@@ -1,7 +1,7 @@
 # My ideas and their research names
 
 **Author:** meenos-svg (https://github.com/meenos-svg)
-**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test; scribe, coding split and teaser bank built).
+**Started:** 19 December 2026. **Last updated:** 19 December 2026 (merging by itself, many-round test; scribe, coding split and teaser bank built; a moment of self-reflection).
 **Kept up to date:** a new row is added each time a new idea gets built.
 
 I have no machine-learning background. I built Verax by working things out in my own pictures (cells, eyes, hands, shelves, a heart) and testing each idea at tiny size on my phone. Many of those ideas turned out to already have names in AI research. This page is the running record: what I called each idea, when I built it, what it does, what researchers call it, and the key paper.
@@ -49,6 +49,7 @@ None of these parts is new on its own. Each one below has earlier research, and 
 | 21 | Scribe memory cell (a notebook for the plan) | 19 Dec 2026 | Yes | Scratchpad; external / working memory |
 | 22 | Merge by itself (when, how small, keep or throw away) | 19 Dec | Yes (rules from my report-reading; written with Claude) | Progress & Compress; CPG; architecture/size search |
 | 23 | Teaser bank (checked code samples for the coder) | 19 Dec 2026 | Yes | Retrieval-augmented code generation; skill library |
+| 24 | A moment of self-reflection (the breath, and stepping back) | 19 Dec 2026 | Yes (from how I work on a job; the checks written with Claude) | Self-refinement / self-critique; verification with tools; step-back prompting |
 
 ## Each idea in plain words
 
@@ -261,6 +262,21 @@ All on the same ~300-lesson brain, with the real engine and app code, off the ph
   - Parvez et al., *Retrieval Augmented Code Generation and Summarization*, 2021. https://arxiv.org/abs/2108.11601
   - Wang et al., *Voyager: An Open-Ended Embodied Agent with Large Language Models* (keeps a library of code skills that worked and reuses them), 2023. https://arxiv.org/abs/2305.16291
 - **Not measured yet.** It needs a few real tasks first, so the bank has something in it.
+
+### 24. A moment of self-reflection (the breath, and stepping back)
+- **Idea:** 19 Dec 2026. At work there are moments when I just have to take a moment to breathe. Not upset or mad, just a moment to pull my thoughts together. I wanted Verax to do the same. **Built:** 19 Dec 2026, app PR 149 (not yet tried on the phone).
+- **What it does:** two things.
+  - **The breath.** Before an answer is final, Verax rereads the question and its own draft against what it really knows: tiny's checked cards and what the hands worked out. Plain rules look for four things: a value that isn't tiny's, an answer that skips the fact it was asked for, "I don't know" when tiny has the card, and a guessed number when tiny has no card. If something looks off, it takes one breath. It writes the answer again with a short note on what looked wrong, and keeps whichever draft has fewer problems. One breath only, never a loop.
+  - **Stepping back.** When I push back twice in a row ("that's wrong", "still wrong"), it doesn't keep pushing the same way. It rereads the question I actually asked (so tiny's cards for it come back), is told that its last answers were called wrong, says what it isn't sure of, asks for a missing number instead of guessing, and writes cooler (a lower temperature).
+- **Result (off the phone, 19 Dec):** I tested the app's own code with two small borrowed brains (Qwen 3 1.7B and 0.6B, on a cloud CPU), 52 questions asked 3 times each. With the breath, fact answers went from 103 to 105 right of 108 (1.7B) and 103 to 106 (0.6B), and the 0.6B's wrong values went from 5 to 2. It never made a right answer wrong, it almost never fired on jobs (writing, explaining, lists), and it cost about 0.1 s a reply on average. Stepping back: after a brain had guessed twice and been told "That's wrong" and then "Still wrong", it guessed another number 21 times in 24 without stepping back (1.7B) and once with it (0.6B: 24 to 7). Gemma, the phone's real brain, still has to be tested on the phone.
+- **Research name:** self-refinement / self-critique (a model checks and rewrites its own draft); verification with tools (the check uses outside facts, not the model's own opinion); step-back prompting (step back to the bigger question before answering).
+- **Key papers:**
+  - Madaan et al., *Self-Refine: Iterative Refinement with Self-Feedback*, 2023. https://arxiv.org/abs/2303.17651
+  - Gou et al., *CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing*, 2023. https://arxiv.org/abs/2305.11738
+  - Dhuliawala et al., *Chain-of-Verification Reduces Hallucination in Large Language Models*, 2023. https://arxiv.org/abs/2309.11495
+  - Huang et al., *Large Language Models Cannot Self-Correct Reasoning Yet*, 2023 (why the check uses tiny's cards, not the model's own opinion). https://arxiv.org/abs/2310.01798
+  - Zheng et al., *Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models*, 2023. https://arxiv.org/abs/2310.06117
+- **How mine differs:** the reread is judged by plain rules against checked cards, never by the model grading itself, and there is exactly one breath. Stepping back starts when the person pushes back, not when the model decides to.
 
 ## Adding a new idea
 
